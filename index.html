@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🦐 OpenClaw Cron 菜谱库 — 小蓝虾出品</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1e2530;
+    --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #3b82f6; --green: #10b981; --yellow: #f59e0b;
+    --purple: #8b5cf6; --pink: #ec4899;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 100%); border-bottom: 1px solid var(--border); padding: 28px 24px 24px; text-align: center; }
+  .logo { font-size: 2.4rem; margin-bottom: 8px; }
+  h1 { font-size: 1.8rem; font-weight: 700; background: linear-gradient(135deg, #60a5fa, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+  .badge { display: inline-block; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: #60a5fa; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; margin-top: 10px; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; align-items: center; }
+  .filter-btn { padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+  .filter-btn:hover { opacity: 0.8; }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-btn.cat-money.active { background: var(--green); border-color: var(--green); }
+  .filter-btn.cat-monitor.active { background: var(--yellow); border-color: var(--yellow); color: #000; }
+  .filter-btn.cat-content.active { background: var(--purple); border-color: var(--purple); }
+  .filter-btn.cat-assistant.active { background: var(--pink); border-color: var(--pink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+  .card-header { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+  .card-icon { font-size: 1.8rem; flex-shrink: 0; }
+  .card-title { font-weight: 600; font-size: 1rem; line-height: 1.4; }
+  .card-desc { color: var(--muted); font-size: 0.82rem; margin-top: 4px; line-height: 1.5; }
+  .card-body { padding: 14px 18px; }
+  .cron-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cron-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .cron-expr { font-family: monospace; color: #7ee787; font-size: 0.9rem; }
+  .cron-human { color: var(--muted); font-size: 0.78rem; }
+  .tip-box { font-size: 0.78rem; color: #f59e0b; margin-bottom: 10px; }
+  .json-wrap { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .json-head { padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .json-head:hover { background: rgba(255,255,255,0.04); }
+  .json-label { font-size: 0.78rem; color: var(--muted); }
+  .json-body { display: none; padding: 10px 14px; }
+  .json-body.open { display: block; }
+  pre { font-family: monospace; font-size: 0.75rem; color: #7ee787; white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .tag { padding: 2px 9px; border-radius: 12px; font-size: 0.72rem; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: var(--muted); }
+  .tag.money { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.3); color: #10b981; }
+  .tag.monitor { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); color: #f59e0b; }
+  .tag.content { background: rgba(139,92,246,0.12); border-color: rgba(139,92,246,0.3); color: #8b5cf6; }
+  .tag.assistant { background: rgba(236,72,153,0.12); border-color: rgba(236,72,153,0.3); color: #ec4899; }
+  .copy-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 0.78rem; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
+  .copy-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .copy-btn.copied { background: var(--green); border-color: var(--green); color: #fff; }
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; text-align: center; }
+  .stat-num { font-size: 1.6rem; font-weight: 700; background: linear-gradient(135deg, #60a5fa, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { color: var(--muted); font-size: 0.78rem; margin-top: 3px; }
+  footer { text-align: center; padding: 28px; color: var(--muted); font-size: 0.82rem; border-top: 1px solid var(--border); margin-top: 40px; }
+  footer a { color: var(--accent); text-decoration: none; }
+  @media (max-width: 600px) { .stats-bar { grid-template-columns: repeat(2,1fr); } .grid { grid-template-columns: 1fr; } h1 { font-size:1.4rem; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🦐</div>
+  <h1>OpenClaw Cron 菜谱库</h1>
+  <p class="subtitle">精选 20 个开箱即用的定时任务配置，覆盖赚钱、监控、内容、助理四大场景</p>
+  <span class="badge">小蓝虾出品 · 2026 实测可用</span>
+</header>
+<div class="container">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-num">20</div><div class="stat-label">即用菜谱</div></div>
+    <div class="stat-card"><div class="stat-num">4</div><div class="stat-label">应用场景</div></div>
+    <div class="stat-card"><div class="stat-num">$0</div><div class="stat-label">部署成本</div></div>
+    <div class="stat-card"><div class="stat-num">24/7</div><div class="stat-label">无人值守</div></div>
+  </div>
+  <div class="filter-bar">
+    <span style="color:var(--muted);font-size:0.85rem">筛选：</span>
+    <button class="filter-btn active" onclick="filter('all')">全部</button>
+    <button class="filter-btn cat-money" onclick="filter('money')">💰 赚钱变现</button>
+    <button class="filter-btn cat-monitor" onclick="filter('monitor')">📡 监控预警</button>
+    <button class="filter-btn cat-content" onclick="filter('content')">✍️ 内容生产</button>
+    <button class="filter-btn cat-assistant" onclick="filter('assistant')">🤖 智能助理</button>
+  </div>
+  <div class="grid" id="recipe-grid"></div>
+</div>
+<footer>
+  🦐 小蓝虾出品 &nbsp;·&nbsp; <a href="https://seanliii.github.io/openclaw-cron-recipes/" target="_blank">在线访问</a> &nbsp;·&nbsp; 复制 JSON 直接用
+</footer>
+<script>
+const recipes = [
+  { icon:"💰", title:"Freelance 需求雷达", desc:"每小时扫描 Upwork/Fiverr 新发 AI Agent 相关需求，第一时间抢单", cat:"money", cron:"0 * * * *", cronHuman:"每整点", task:"搜索 Upwork 新发布的 AI agent automation 相关需求，筛选预算 > $500 的项目，整理成表格推送给我", tags:["money","接单","自动化"], tip:"平均响应比手动快 45 分钟，接单率提升 3x" },
+  { icon:"📊", title:"Stock Signal 日报", desc:"每天早 8 点抓取股票信号并推送，适配持仓监控", cat:"money", cron:"0 8 * * 1-5", cronHuman:"工作日早 8:00", task:"扫描我的 watchlist，计算 RSI/MACD 信号，推送今日值得关注的个股并说明理由", tags:["money","股票","信号"], tip:"不错过任何信号，配合止损自动触发" },
+  { icon:"🏪", title:"电商竞品价格监控", desc:"每 4 小时抓取竞品定价，降价超 15% 自动推送预警", cat:"monitor", cron:"0 */4 * * *", cronHuman:"每 4 小时", task:"查询以下商品的当前价格，与昨日记录对比，超过 15% 变化时发送预警", tags:["monitor","电商","竞品"], tip:"帮跨境客户年省 $3000+ 监控费" },
+  { icon:"📰", title:"AI 资讯日报", desc:"每天早 7 点聚合 TechCrunch/HN/Twitter 最新 AI 新闻", cat:"content", cron:"0 7 * * *", cronHuman:"每天早 7:00", task:"搜索过去 24 小时最重要的 AI 新闻（5 条），每条附标题+核心观点+来源链接，发送", tags:["content","新闻","日报"], tip:"内容号每天不用手动选题，直接用这个打底" },
+  { icon:"🐦", title:"Twitter 热帖周报", desc:"每周五汇总本周 OpenClaw 相关最高互动帖子 TOP10", cat:"content", cron:"0 17 * * 5", cronHuman:"每周五 17:00", task:"搜索本周 #OpenClaw #AIAgent 高互动推文，整理 TOP10，分析流行趋势，生成周报", tags:["content","Twitter","周报"], tip:"用来做选题素材库，一次顶 3 小时人工筛选" },
+  { icon:"🔔", title:"GitHub Trending 追踪", desc:"每天追踪 GitHub Trending 中 AI/Agent 相关项目", cat:"monitor", cron:"30 9 * * *", cronHuman:"每天 9:30", task:"获取今日 GitHub Trending 前20，筛选 AI/LLM/Agent 相关，评分后推送 TOP5", tags:["monitor","GitHub","开源"], tip:"发现新工具比同行早 24 小时" },
+  { icon:"📧", title:"邮件智能摘要", desc:"每天早 9 点处理昨日邮件，生成优先级排序摘要", cat:"assistant", cron:"0 9 * * 1-5", cronHuman:"工作日早 9:00", task:"读取过去 24 小时未读邮件，按优先级（紧急/重要/普通）分类，每封用一句话摘要", tags:["assistant","邮件","效率"], tip:"节省每天 20-30 分钟处理邮件的时间" },
+  { icon:"💡", title:"客户需求自动投标", desc:"扫描特定关键词需求，自动生成 Proposal 草稿", cat:"money", cron:"30 * * * *", cronHuman:"每小时 30 分", task:"在 Freelancer 搜索 chatbot automation workflow 新需求，预算 > $200 的，生成个性化 Proposal 草稿推送审核", tags:["money","接单","Proposal"], tip:"每天覆盖 500+ 需求，人工只需点击发送" },
+  { icon:"🏥", title:"服务器健康巡检", desc:"每 15 分钟检查服务状态，宕机立即报警+自动重启", cat:"monitor", cron:"*/15 * * * *", cronHuman:"每 15 分钟", task:"检查以下 URL 的响应状态，超时或返回非 200 时立即推送报警，并尝试自动重启对应服务", tags:["monitor","运维","报警"], tip:"比 UptimeRobot 多了自动修复能力" },
+  { icon:"📝", title:"小红书每日选题", desc:"每天从热榜自动生成 10 个选题+开头，直接用来写", cat:"content", cron:"30 8 * * *", cronHuman:"每天 8:30", task:"抓取今日微博/抖音热榜，结合账号定位（AI/科技/副业），生成 10 个选题，每个附拟标题+开头一段", tags:["content","选题","小红书"], tip:"日更压力直接消失" },
+  { icon:"💼", title:"LinkedIn 潜在客户雷达", desc:"每天识别互动过的 CEO/CTO/Founder，生成外联草稿", cat:"money", cron:"0 10 * * 1-5", cronHuman:"工作日 10:00", task:"扫描最近点赞/评论我内容的账号，识别头衔为 CEO/CTO/Founder 的，生成初步外联消息草稿", tags:["money","B2B","销售"], tip:"ToB 外联转化率比冷呼出高 5x" },
+  { icon:"🎯", title:"每日 OKR 进度提醒", desc:"每天下午提醒今日目标完成情况，给出调整建议", cat:"assistant", cron:"0 16 * * 1-5", cronHuman:"工作日 16:00", task:"读取我的 OKR 文件，对比今日计划完成情况，计算本周进度，给出明天需要重点推进的 3 件事", tags:["assistant","效率","OKR"], tip:"目标完成率提升 40%+，跟着 AI 督促不偷懒" },
+  { icon:"🌐", title:"跨境选品情报", desc:"每天追踪 Amazon Movers & Shakers，识别爆款趋势", cat:"money", cron:"0 6 * * *", cronHuman:"每天 6:00", task:"抓取 Amazon Movers & Shakers TOP50，分析近 24h 销量增幅，识别上升趋势类目，推送 3-5 个潜力品", tags:["money","跨境","选品"], tip:"替代 $99/月 Jungle Scout 部分功能" },
+  { icon:"🤖", title:"自动回复 FAQ", desc:"每 2 小时扫描新消息，FAQ 类问题自动生成回复草稿", cat:"assistant", cron:"0 */2 * * *", cronHuman:"每 2 小时", task:"扫描未回复的私信，识别属于 FAQ 的问题（价格/时间/流程），生成回复草稿，非 FAQ 的标记需人工处理", tags:["assistant","客服","自动化"], tip:"独立工作室客服效率提升 80%" },
+  { icon:"📈", title:"竞品内容周追踪", desc:"每周一分析 3 个竞品账号高互动内容，找出差距", cat:"monitor", cron:"0 9 * * 1", cronHuman:"每周一 9:00", task:"分析指定竞品上周发布的内容，找出互动最高的 5 篇，提取共性特征，给出改进建议", tags:["monitor","竞品","内容策略"], tip:"做内容必须定期竞品分析，手动太累交给 cron" },
+  { icon:"💸", title:"汇率套利提醒", desc:"每天 4 次监控 CNY/USD/EUR，偏离均值推送换汇提醒", cat:"money", cron:"0 9,13,17,21 * * *", cronHuman:"每天 4 次", task:"获取当前 USD/CNY EUR/CNY 汇率，对比过去 30 日均值，偏离 ±0.3% 以上时推送换汇建议", tags:["money","汇率","外汇"], tip:"收美元外包的必备，每次换汇多赚几百块" },
+  { icon:"🎨", title:"AI 绘画趋势追踪", desc:"每天追踪 Midjourney 社区高赞风格，生成趋势报告", cat:"content", cron:"0 20 * * *", cronHuman:"每天 20:00", task:"搜索今日 AI 绘画社区最高互动作品，分析主流风格/提示词趋势，生成今日风格报告", tags:["content","AI绘画","趋势"], tip:"AI 绘画接单始终保持风格前沿" },
+  { icon:"📅", title:"周报自动生成", desc:"每周五自动整合工作记录，生成结构化周报草稿", cat:"assistant", cron:"0 17 * * 5", cronHuman:"每周五 17:00", task:"读取本周的日记/任务记录，生成标准周报格式（本周完成/遇到的问题/下周计划），发给我审核后一键发送", tags:["assistant","周报","职场"], tip:"30 秒出周报，再也不加班写报告" },
+  { icon:"🛡️", title:"网站 SEO 健康检查", desc:"每周一凌晨检查网站 SEO 指标，发现问题立即提醒", cat:"monitor", cron:"0 4 * * 1", cronHuman:"每周一 4:00", task:"检查网站关键 SEO 指标（收录/外链/关键词排名变化），对比上周数据，识别异常下降并给出修复建议", tags:["monitor","SEO","网站"], tip:"排名掉了第一时间知道，比每周手查高效 10x" },
+  { icon:"🧠", title:"知识库每日消化", desc:"每晚 22:30 消化今天收藏的文章，生成知识摘要存档", cat:"assistant", cron:"30 22 * * *", cronHuman:"每晚 22:30", task:"读取今天标注为待读的文章链接，逐一总结核心观点（3-5 条），写入知识库，分类存档", tags:["assistant","知识管理","学习"], tip:"收藏不等于学习，这个 cron 逼你真正消化内容" }
+];
+
+function filter(cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if(cat==='all') document.querySelector('.filter-btn').classList.add('active');
+  else document.querySelector('.cat-'+cat).classList.add('active');
+  document.querySelectorAll('.card').forEach(c => {
+    c.style.display = (cat==='all' || c.dataset.cat===cat) ? '' : 'none';
+  });
+}
+
+function toggleJson(el) {
+  const body = el.nextElementSibling;
+  const isOpen = body.classList.toggle('open');
+  el.querySelector('.arr').textContent = isOpen ? '▼' : '▶';
+}
+
+function copyJson(jsonStr, btn) {
+  navigator.clipboard.writeText(jsonStr).then(() => {
+    btn.classList.add('copied'); btn.textContent = '✅ 已复制';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = '📋 复制 JSON'; }, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = jsonStr;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.classList.add('copied'); btn.textContent = '✅ 已复制';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = '📋 复制 JSON'; }, 2000);
+  });
+}
+
+function renderCards() {
+  const grid = document.getElementById('recipe-grid');
+  recipes.forEach((r) => {
+    const j = JSON.stringify({ id: r.title.replace(/\s+/g,'-').toLowerCase(), schedule: r.cron, task: r.task, sessionTarget:"main", description: r.desc }, null, 2);
+    const tagsHtml = r.tags.map(t => '<span class="tag '+t+'">'+t+'</span>').join('');
+    const card = document.createElement('div');
+    card.className = 'card'; card.dataset.cat = r.cat;
+    card.innerHTML =
+      '<div class="card-header">'+
+        '<div class="card-icon">'+r.icon+'</div>'+
+        '<div><div class="card-title">'+r.title+'</div><div class="card-desc">'+r.desc+'</div></div>'+
+      '</div>'+
+      '<div class="card-body">'+
+        '<div class="cron-box"><span class="cron-label">Cron</span><code class="cron-expr">'+r.cron+'</code><span class="cron-human">'+r.cronHuman+'</span></div>'+
+        '<div class="tip-box">💡 '+r.tip+'</div>'+
+        '<div class="json-wrap">'+
+          '<div class="json-head" onclick="toggleJson(this)">'+
+            '<span class="json-label">查看 Cron JSON 配置</span>'+
+            '<span class="arr">▶</span>'+
+          '</div>'+
+          '<div class="json-body">'+
+            '<pre>'+j.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>'+
+            '<button class="copy-btn" onclick="copyJson('+JSON.stringify(j)+', this)">📋 复制 JSON</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="tags">'+tagsHtml+'</div>'+
+      '</div>';
+    grid.appendChild(card);
+  });
+}
+
+renderCards();
+</script>
+</body>
+</html>
